@@ -1,311 +1,318 @@
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
-import { useThemeColor } from "@/hooks/use-theme-color";
+// app/login.tsx
+// ═══════════════════════════════════════════════════════════════
+// LOGIN SCREEN
+// ───────────────────────────────────────────────────────────────
+//
+// ┌─ REACT HOOK FORM — HOW IT WORKS ───────────────────────────┐
+// │                                                             │
+// │  1. useForm<T>({ defaultValues, mode })                     │
+// │     • Initialises the form engine                           │
+// │     • T = TypeScript type of your fields                    │
+// │     • mode: "onTouched" validates when user leaves a field  │
+// │                                                             │
+// │  2. control                                                 │
+// │     • Internal object that tracks all field states          │
+// │     • Pass to every <Controller control={control} />        │
+// │                                                             │
+// │  3. <Controller name rules render />                        │
+// │     • Bridges RHF with React Native TextInput               │
+// │     • render gives you: onChange, onBlur, value             │
+// │     • rules defines validation: required, pattern, min...   │
+// │                                                             │
+// │  4. handleSubmit(fn)                                        │
+// │     • Runs ALL validation rules first                       │
+// │     • Only calls fn() when every field passes               │
+// │     • Sets isSubmitting=true during fn()                    │
+// │                                                             │
+// │  5. formState.errors                                        │
+// │     • errors.email?.message — string or undefined           │
+// │     • errors.password?.message                              │
+// │                                                             │
+// │  VALIDATION RULES used in this file:                        │
+// │    required: "msg"   → field must not be empty              │
+// │    pattern: { value: /regex/, message: "msg" }              │
+// │    minLength: { value: n, message: "msg" }                  │
+// └─────────────────────────────────────────────────────────────┘
+//
+// LOGIN GUARD:
+//   The useAuth().login() function checks the in-memory registry.
+//   If the email was never registered → returns an error.
+//   Error is displayed below the password field.
+// ═══════════════════════════════════════════════════════════════
+
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
+    KeyboardAvoidingView,
+    Platform,
     ScrollView,
     StyleSheet,
-    TextInput,
+    Text,
     TouchableOpacity,
     View,
 } from "react-native";
-import { useAuth } from "./_auth";
+import { SafeAreaView } from "react-native-safe-area-context";
+import {
+    FieldError,
+    FieldLabel,
+    GlassInput,
+    Heading,
+    OrangeDot,
+    PasswordInput,
+    PrimaryButton,
+} from "../components/ui";
+import { Colors, Fonts, Radii, Shadow, Spacing } from "../constants/theme";
+import { useAuth } from "../hooks/useAuth";
 
+// ── Form type ────────────────────────────────────────────────────
+// useForm<LoginForm> makes all field names type-safe
 interface LoginForm {
   email: string;
   password: string;
 }
 
 export default function LoginScreen() {
+  const { login } = useAuth();
+  const router = useRouter();
+  const [apiError, setApiError] = useState("");
+
+  // ── Initialise form ──────────────────────────────────────────
   const {
     control,
     handleSubmit,
-    formState: { errors },
-  } = useForm<LoginForm>();
-  const router = useRouter();
-  const auth = useAuth();
-  const [loginError, setLoginError] = useState<string | null>(null);
+    formState: { errors, isSubmitting },
+  } = useForm<LoginForm>({
+    defaultValues: { email: "", password: "" },
+    mode: "onTouched", // validate each field on blur (when user leaves it)
+  });
 
-  // redirect already-authenticated visitors when component mounts
-  useEffect(() => {
-    if (auth.user) {
-      if (!auth.user.firstName || !auth.user.lastName) {
-        router.replace("/setup-account");
-      } else {
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        // @ts-ignore
-        router.replace(auth.user.homepageRedirect?.trim() || "/");
-      }
-    }
-  }, []);
-
-  const inputColor = useThemeColor({}, "text");
-  const placeholderColor = useThemeColor(
-    { light: "#888", dark: "#aaa" },
-    "text",
-  );
-  const inputBgColor = useThemeColor(
-    { light: "#fff", dark: "#444" },
-    "background",
-  );
-  const primary = useThemeColor({}, "tint");
-
-  const onSubmit = (data: LoginForm) => {
-    const success = auth.login(data.email, data.password);
-    if (success) {
-      if (!auth.user?.firstName || !auth.user?.lastName) {
-        router.replace("/setup-account");
-        return;
-      }
-      const redirectTo = auth.user?.homepageRedirect?.trim() || "/";
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      router.replace(redirectTo);
-    } else {
-      setLoginError("Invalid credentials or account does not exist");
-    }
+  // ── Submit handler ───────────────────────────────────────────
+  // handleSubmit() only runs this when ALL fields pass validation.
+  // If email was never registered, login() returns an error string.
+  const onSubmit = async ({ email, password }: LoginForm) => {
+    setApiError("");
+    const { error } = await login(email, password);
+    if (error) setApiError(error);
   };
 
   return (
-    <ThemedView style={styles.outer}>
-      <ScrollView
-        contentContainerStyle={styles.container}
-        keyboardShouldPersistTaps="handled"
+    <SafeAreaView style={s.safe}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View style={styles.center}>
-          <ThemedView
-            style={[
-              styles.card,
-              {
-                backgroundColor: useThemeColor(
-                  { light: "#fff", dark: "#111" },
-                  "background",
-                ),
-                borderWidth: 1,
-                borderColor: useThemeColor(
-                  { light: "#e0e0e0", dark: "#222" },
-                  "background",
-                ),
-              },
-            ]}
-          >
-            <ThemedView style={[styles.header, { backgroundColor: primary }]}>
-              <ThemedText style={[styles.title, { color: "#fff" }]}>
-                Welcome Back
-              </ThemedText>
-              <ThemedText style={[styles.subtitle, { color: "#f0f0f0" }]}>
-                Sign in to your account
-              </ThemedText>
-            </ThemedView>
+        <ScrollView
+          contentContainerStyle={s.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* ── Centered glass card ──────────────────────── */}
+          <View style={s.card}>
+            <OrangeDot />
 
-            {loginError ? (
-              <ThemedView style={styles.errorContainer}>
-                <ThemedText style={styles.error}>{loginError}</ThemedText>
-              </ThemedView>
-            ) : null}
+            <Heading
+              title={"Sign in."}
+              sub="Enter your registered email and password."
+            />
 
-            <View style={styles.formInner}>
-              <View style={styles.fieldContainer}>
-                <ThemedText style={styles.label}>Email</ThemedText>
-                <Controller
-                  control={control}
-                  name="email"
-                  rules={{
-                    required: "Email is required",
-                    pattern: {
-                      value: /^[^@ ]+@[^@ ]+\.[^@ .]{2,}$/,
-                      message: "Invalid email address",
-                    },
-                  }}
-                  render={({ field: { onChange, onBlur, value } }) => (
-                    <TextInput
-                      style={[
-                        styles.input,
-                        errors.email && styles.inputError,
-                        { color: inputColor, backgroundColor: inputBgColor },
-                      ]}
-                      placeholder="Enter your email"
-                      placeholderTextColor={placeholderColor}
-                      autoCapitalize="none"
-                      keyboardType="email-address"
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      value={value}
-                    />
-                  )}
-                />
-                {errors.email && (
-                  <ThemedText style={styles.errorText}>
-                    {errors.email.message}
-                  </ThemedText>
+            {/* ── Email ──────────────────────────────────── */}
+            {/* Controller wraps our TextInput so RHF can    */}
+            {/* track its value, trigger validation, etc.    */}
+            <View style={s.field}>
+              <FieldLabel label="Email address" />
+              <Controller
+                name="email"
+                control={control}
+                rules={{
+                  required: "Email address is required.",
+                  pattern: {
+                    value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                    message: "Enter a valid email address.",
+                  },
+                }}
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <GlassInput
+                    placeholder="you@example.com"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoComplete="email"
+                    onChangeText={onChange} // ← RHF onChange
+                    onBlur={onBlur} // ← triggers validation
+                    value={value} // ← controlled value
+                    error={errors.email?.message}
+                  />
                 )}
-              </View>
-
-              <View style={styles.fieldContainer}>
-                <ThemedText style={styles.label}>Password</ThemedText>
-                <Controller
-                  control={control}
-                  name="password"
-                  rules={{ required: "Password is required" }}
-                  render={({ field: { onChange, onBlur, value } }) => (
-                    <TextInput
-                      style={[
-                        styles.input,
-                        errors.password && styles.inputError,
-                        { color: inputColor, backgroundColor: inputBgColor },
-                      ]}
-                      placeholder="Enter your password"
-                      placeholderTextColor={placeholderColor}
-                      secureTextEntry
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      value={value}
-                    />
-                  )}
-                />
-                {errors.password && (
-                  <ThemedText style={styles.errorText}>
-                    {errors.password.message}
-                  </ThemedText>
-                )}
-              </View>
-
-              <TouchableOpacity
-                style={[styles.primaryButton, { backgroundColor: primary }]}
-                onPress={handleSubmit(onSubmit)}
-                activeOpacity={0.85}
-              >
-                <ThemedText style={styles.primaryButtonText}>Log In</ThemedText>
-              </TouchableOpacity>
+              />
+              <FieldError message={errors.email?.message} />
             </View>
-          </ThemedView>
 
-          <ThemedView style={styles.footer}>
-            <ThemedText style={styles.footerText}>
-              Don't have an account?{" "}
-            </ThemedText>
-            <ThemedText
-              style={[styles.link, { color: primary }]}
+            {/* ── Password ───────────────────────────────── */}
+            <View style={s.field}>
+              <FieldLabel label="Password" />
+              <Controller
+                name="password"
+                control={control}
+                rules={{
+                  required: "Password is required.",
+                  minLength: {
+                    value: 6,
+                    message: "Password must be at least 6 characters.",
+                  },
+                }}
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <PasswordInput
+                    placeholder="••••••••"
+                    autoComplete="password"
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    value={value}
+                    error={errors.password?.message}
+                  />
+                )}
+              />
+              <FieldError message={errors.password?.message} />
+            </View>
+
+            {/* ── API / auth error ───────────────────────── */}
+            {/* Shows when: email not registered, wrong pwd  */}
+            {!!apiError && (
+              <View style={s.apiErrorBox}>
+                <Ionicons
+                  name="warning-outline"
+                  size={15}
+                  color={Colors.textError}
+                />
+                <Text style={s.apiErrorText}>{apiError}</Text>
+              </View>
+            )}
+
+            {/* ── Submit ─────────────────────────────────── */}
+            {/* handleSubmit validates ALL fields first.      */}
+            {/* isSubmitting auto-true while login() runs.   */}
+            <PrimaryButton
+              label="Sign In"
+              onPress={handleSubmit(onSubmit)}
+              loading={isSubmitting}
+              style={s.btn}
+            />
+
+            {/* Divider */}
+            <View style={s.divRow}>
+              <View style={s.divLine} />
+              <Text style={s.divLabel}>no account?</Text>
+              <View style={s.divLine} />
+            </View>
+
+            {/* Register link */}
+            <TouchableOpacity
+              style={s.registerBtn}
               onPress={() => router.push("/register")}
+              activeOpacity={0.7}
             >
-              Register here
-            </ThemedText>
-          </ThemedView>
-        </View>
-      </ScrollView>
-    </ThemedView>
+              <Text style={s.registerText}>Create an account</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Footer hint */}
+          <Text style={s.hint}>You must register before you can sign in.</Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    marginBottom: 32,
-    alignItems: "center",
-    paddingVertical: 16,
-    borderRadius: 8,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    marginBottom: 8,
-    textAlign: "center",
-  },
-  subtitle: {
-    fontSize: 14,
-    color: "#666",
-    textAlign: "center",
-  },
-  formContainer: {
-    gap: 16,
-    marginBottom: 24,
-  },
-  fieldContainer: {
-    gap: 8,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#333",
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: "#ddd",
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-  },
-  inputError: {
-    borderColor: "#ff4444",
-  },
-  errorContainer: {
-    backgroundColor: "#ffebee",
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: "#c62828",
-  },
-  error: {
-    color: "#c62828",
-    fontWeight: "500",
-  },
-  errorText: {
-    color: "#c62828",
-    fontSize: 12,
-    marginTop: 4,
-  },
-  footer: {
-    flexDirection: "row",
+// ── Styles ───────────────────────────────────────────────────────
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.bg },
+
+  // Full-screen centered scroll
+  scroll: {
+    flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
-    gap: 4,
+    paddingVertical: Spacing.xxl,
+    paddingHorizontal: Spacing.lg,
   },
-  footerText: {
-    fontSize: 14,
-    color: "#666",
-  },
-  link: {
-    color: "#0066cc",
-    fontWeight: "600",
-    fontSize: 14,
-  },
-  outer: { flex: 1 },
-  container: {
-    flexGrow: 1,
-    paddingVertical: 32,
-    paddingHorizontal: 20,
-    justifyContent: "flex-start",
-  },
-  center: {
-    width: "100%",
-    maxWidth: 900,
-    alignSelf: "center",
-  },
+
+  // Glass card — the main login panel
   card: {
-    borderRadius: 12,
-    padding: 18,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 2,
-    marginTop: 14,
-  },
-  formInner: {
     width: "100%",
+    maxWidth: 420,
+    backgroundColor: Colors.glass,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radii.xl,
+    paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.xl,
+    paddingBottom: 36,
+    ...Shadow.card,
   },
-  primaryButton: {
-    backgroundColor: "#0a84ff",
-    paddingVertical: 12,
-    borderRadius: 8,
+
+  field: { marginBottom: Spacing.md },
+
+  // API error box
+  apiErrorBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    backgroundColor: "rgba(255,79,79,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(255,79,79,0.25)",
+    borderRadius: Radii.sm,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  apiErrorText: {
+    color: Colors.textError,
+    fontSize: 13,
+    fontFamily: Fonts.body,
+    flex: 1,
+    lineHeight: 19,
+  },
+
+  btn: { marginTop: Spacing.sm },
+
+  // Divider
+  divRow: {
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 6,
+    marginVertical: Spacing.lg,
+    gap: Spacing.md,
   },
-  primaryButtonText: {
-    color: "#fff",
-    fontWeight: "700",
-    fontSize: 15,
+  divLine: { flex: 1, height: 1, backgroundColor: Colors.border },
+  divLabel: {
+    color: Colors.textSecondary,
+    fontSize: 11,
+    fontFamily: Fonts.body,
+    letterSpacing: 0.5,
+  },
+
+  // Register ghost-style button
+  registerBtn: {
+    height: 54,
+    borderRadius: Radii.md,
+    backgroundColor: Colors.glass,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  registerText: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+    fontWeight: "500",
+    fontFamily: Fonts.body,
+  },
+
+  // Footer hint
+  hint: {
+    marginTop: Spacing.lg,
+    color: Colors.textSecondary,
+    fontSize: 12,
+    fontFamily: Fonts.body,
+    opacity: 0.6,
+    textAlign: "center",
   },
 });

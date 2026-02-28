@@ -1,55 +1,77 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
- */
-
-import { Platform } from "react-native";
-
-const tintColorLight = "#0a7ea4";
-// use a blue tint in dark mode instead of pure white so primary buttons/headers remain legible
-const tintColorDark = "#0a84ff";
+// constants/theme.ts
+// ═══════════════════════════════════════════════════════
+// DESIGN SYSTEM — one file to rule all visual tokens.
+// Change a value here → updates everywhere instantly.
+// ═══════════════════════════════════════════════════════
 
 export const Colors = {
-  light: {
-    text: "#11181C",
-    background: "#fff",
-    tint: tintColorLight,
-    icon: "#687076",
-    tabIconDefault: "#687076",
-    tabIconSelected: tintColorLight,
-  },
-  dark: {
-    text: "#ECEDEE",
-    background: "#151718",
-    tint: tintColorDark,
-    icon: "#9BA1A6",
-    tabIconDefault: "#9BA1A6",
-    tabIconSelected: tintColorDark,
-  },
-};
+  // Canvas
+  bg: "#000000",
+  bgCard: "rgba(124,58,237,0.06)",
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: "system-ui",
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: "ui-serif",
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: "ui-rounded",
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: "ui-monospace",
+  // Glass surfaces
+  glass: "rgba(255,255,255,0.05)",
+  glassInput: "rgba(255,255,255,0.07)",
+
+  // Brand violet
+  orange: "#7C3AED",
+  orangeLight: "#9F7AEA",
+  orangePale: "rgba(124,58,237,0.10)",
+  orangeGlow: "rgba(124,58,237,0.18)",
+
+  // Borders
+  border: "rgba(255,255,255,0.08)",
+  borderOrange: "rgba(124,58,237,0.50)",
+  borderError: "rgba(255,80,80,0.65)",
+
+  // Text
+  textPrimary: "#EDE8E1",
+  textSecondary: "#6E6560",
+  textError: "#FF4F4F",
+  textOrange: "#7C3AED",
+
+  white: "#FFFFFF",
+  black: "#000000",
+} as const;
+
+export const Fonts = {
+  // Swap "Georgia" with "Playfair Display" after adding via expo-font
+  display: "Georgia",
+  // Swap "System" with "DM Sans" for a refined body typeface
+  body: "System",
+} as const;
+
+export const Spacing = {
+  xs: 4,
+  sm: 8,
+  md: 16,
+  lg: 24,
+  xl: 36,
+  xxl: 52,
+} as const;
+
+export const Radii = {
+  xs: 6,
+  sm: 10,
+  md: 14,
+  lg: 20,
+  xl: 28,
+  full: 9999,
+} as const;
+
+export const Shadow = {
+  card: {
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.55,
+    shadowRadius: 32,
+    elevation: 14,
   },
-  default: {
-    sans: "normal",
-    serif: "serif",
-    rounded: "normal",
-    mono: "monospace",
+  orange: {
+    shadowColor: "#7C3AED",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 20,
+    elevation: 8,
   },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded:
-      "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-  },
-});
+} as const;
