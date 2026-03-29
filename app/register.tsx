@@ -28,25 +28,28 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-    FieldError,
-    FieldLabel,
-    GlassInput,
-    Heading,
-    PasswordInput,
-    PrimaryButton,
+  FieldError,
+  FieldLabel,
+  GlassInput,
+  Heading,
+  PasswordInput,
+  PrimaryButton,
 } from "../components/ui";
+
+import { Dimensions } from "react-native";
 import { Colors, Fonts, Radii, Shadow, Spacing } from "../constants/theme";
 import { useAuth } from "../hooks/useAuth";
+import { useTheme } from "../hooks/useTheme";
 
 // ── Password strength ────────────────────────────────────────────
 function strengthScore(pw: string): number {
@@ -77,6 +80,8 @@ export default function RegisterScreen() {
   const { register } = useAuth();
   const router = useRouter();
   const [apiError, setApiError] = useState("");
+  const { colors, theme, toggleTheme } = useTheme();
+  const { width } = Dimensions.get("window");
 
   const {
     control,
@@ -100,7 +105,7 @@ export default function RegisterScreen() {
   };
 
   return (
-    <SafeAreaView style={s.safe}>
+    <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -110,15 +115,22 @@ export default function RegisterScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={s.card}>
+          <View
+            style={[
+              s.card,
+              { backgroundColor: colors.glass, borderColor: colors.border },
+            ]}
+          >
             {/* Back */}
             <TouchableOpacity style={s.back} onPress={() => router.back()}>
               <Ionicons
                 name="arrow-back"
                 size={17}
-                color={Colors.textSecondary}
+                color={colors.textSecondary}
               />
-              <Text style={s.backText}>Back to sign in</Text>
+              <Text style={[s.backText, { color: colors.textSecondary }]}>
+                Back to sign in
+              </Text>
             </TouchableOpacity>
 
             <Heading
@@ -238,35 +250,81 @@ export default function RegisterScreen() {
                 <Ionicons
                   name="warning-outline"
                   size={15}
-                  color={Colors.textError}
+                  color={colors.textError}
                 />
                 <Text style={s.apiErrorText}>{apiError}</Text>
               </View>
             )}
 
             {/* Terms note */}
-            <Text style={s.terms}>
+            <Text style={[s.terms, { color: colors.textSecondary }]}>
               By registering you agree to our{" "}
-              <Text style={s.termsLink}>Terms</Text> &{" "}
-              <Text style={s.termsLink}>Privacy Policy</Text>.
+              <Text style={[s.termsLink, { color: colors.orange }]}>Terms</Text>{" "}
+              &{" "}
+              <Text style={[s.termsLink, { color: colors.orange }]}>
+                Privacy Policy
+              </Text>
+              .
             </Text>
 
             <PrimaryButton
               label="Create Account"
               onPress={handleSubmit(onSubmit)}
               loading={isSubmitting}
+              style={{ backgroundColor: colors.orange }}
             />
 
             <View style={s.footer}>
-              <Text style={s.footerText}>Already have an account? </Text>
+              <Text style={[s.footerText, { color: colors.textSecondary }]}>
+                Already have an account?{" "}
+              </Text>
               <TouchableOpacity onPress={() => router.replace("/login")}>
-                <Text style={s.footerLink}>Sign in</Text>
+                <Text style={[s.footerLink, { color: colors.orange }]}>
+                  Sign in
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <ToggleButton
+        theme={theme}
+        toggleTheme={toggleTheme}
+        colors={colors}
+        width={width}
+      />
     </SafeAreaView>
+  );
+}
+
+function ToggleButton({ theme, toggleTheme, colors, width }: any) {
+  const btnSize = width > 400 ? 44 : 36;
+  return (
+    <TouchableOpacity
+      style={{
+        position: "absolute",
+        top: 20,
+        right: 20,
+        width: btnSize,
+        height: btnSize,
+        borderRadius: btnSize / 2,
+        backgroundColor: colors.glass,
+        borderColor: colors.border,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 1,
+        zIndex: 1000,
+      }}
+      onPress={toggleTheme}
+      activeOpacity={0.7}
+    >
+      <Ionicons
+        name={theme === "dark" ? "sunny-outline" : "moon-outline"}
+        size={20}
+        color={colors.textPrimary}
+      />
+    </TouchableOpacity>
   );
 }
 

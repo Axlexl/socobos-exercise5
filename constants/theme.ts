@@ -1,37 +1,68 @@
 // constants/theme.ts
 // ═══════════════════════════════════════════════════════
-// DESIGN SYSTEM — one file to rule all visual tokens.
-// Change a value here → updates everywhere instantly.
+// DESIGN SYSTEM — Light/Dark themes.
+// Import colors via useTheme().colors.*
 // ═══════════════════════════════════════════════════════
 
-export const Colors = {
-  // Canvas
-  bg: "#000000",
-  bgCard: "rgba(124,58,237,0.06)",
+export const themes = {
+  light: {
+    // Canvas
+    bg: "#FAFAFA",
+    bgCard: "rgba(0,0,0,0.03)",
 
-  // Glass surfaces
-  glass: "rgba(255,255,255,0.05)",
-  glassInput: "rgba(255,255,255,0.07)",
+    // Glass surfaces (subtle on light)
+    glass: "rgba(255,255,255,0.70)",
+    glassInput: "rgba(255,255,255,0.85)",
 
-  // Brand violet
-  orange: "#7C3AED",
-  orangeLight: "#9F7AEA",
-  orangePale: "rgba(124,58,237,0.10)",
-  orangeGlow: "rgba(124,58,237,0.18)",
+    // Brand violet (same)
+    orange: "#7C3AED",
+    orangeLight: "#9F7AEA",
+    orangePale: "rgba(124,58,237,0.10)",
+    orangeGlow: "rgba(124,58,237,0.18)",
 
-  // Borders
-  border: "rgba(255,255,255,0.08)",
-  borderOrange: "rgba(124,58,237,0.50)",
-  borderError: "rgba(255,80,80,0.65)",
+    // Borders
+    border: "rgba(0,0,0,0.08)",
+    borderOrange: "rgba(124,58,237,0.50)",
+    borderError: "rgba(255,80,80,0.65)",
 
-  // Text
-  textPrimary: "#EDE8E1",
-  textSecondary: "#6E6560",
-  textError: "#FF4F4F",
-  textOrange: "#7C3AED",
+    // Text
+    textPrimary: "#1A1A1A",
+    textSecondary: "#6B7280",
+    textError: "#EF4444",
+    textOrange: "#7C3AED",
 
-  white: "#FFFFFF",
-  black: "#000000",
+    white: "#FFFFFF",
+    black: "#000000",
+  },
+  dark: {
+    // Canvas (existing)
+    bg: "#000000",
+    bgCard: "rgba(124,58,237,0.06)",
+
+    // Glass surfaces
+    glass: "rgba(255,255,255,0.05)",
+    glassInput: "rgba(255,255,255,0.07)",
+
+    // Brand violet
+    orange: "#7C3AED",
+    orangeLight: "#9F7AEA",
+    orangePale: "rgba(124,58,237,0.10)",
+    orangeGlow: "rgba(124,58,237,0.18)",
+
+    // Borders
+    border: "rgba(255,255,255,0.08)",
+    borderOrange: "rgba(124,58,237,0.50)",
+    borderError: "rgba(255,80,80,0.65)",
+
+    // Text
+    textPrimary: "#EDE8E1",
+    textSecondary: "#6E6560",
+    textError: "#FF4F4F",
+    textOrange: "#7C3AED",
+
+    white: "#FFFFFF",
+    black: "#000000",
+  },
 } as const;
 
 export const Fonts = {
@@ -75,3 +106,5 @@ export const Shadow = {
     elevation: 8,
   },
 } as const;
+
+export const Colors = themes.dark;

@@ -8,27 +8,29 @@ import * as ImagePicker from "expo-image-picker";
 import React, { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
-    Alert,
-    Image,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  Dimensions,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-    FieldError,
-    FieldLabel,
-    GhostButton,
-    GlassInput,
-    Heading,
-    PrimaryButton,
+  FieldError,
+  FieldLabel,
+  GhostButton,
+  GlassInput,
+  Heading,
+  PrimaryButton,
 } from "../components/ui";
 import { Colors, Fonts, Radii, Shadow, Spacing } from "../constants/theme";
 import { useAuth } from "../hooks/useAuth";
+import { useTheme } from "../hooks/useTheme";
 
 interface SetupForm {
   firstName: string;
@@ -39,6 +41,8 @@ export default function SetupScreen() {
   const { user, setupProfile } = useAuth();
   const [avatarUri, setAvatarUri] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
+  const { colors, theme, toggleTheme } = useTheme();
+  const { width } = Dimensions.get("window");
 
   const {
     control,
@@ -72,7 +76,7 @@ export default function SetupScreen() {
   };
 
   return (
-    <SafeAreaView style={s.safe}>
+    <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -82,17 +86,34 @@ export default function SetupScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={s.card}>
+          <View
+            style={[
+              s.card,
+              { backgroundColor: colors.glass, borderColor: colors.border },
+            ]}
+          >
             {/* Progress steps */}
             <View style={s.steps}>
-              <View style={[s.step, s.stepDone]} />
-              <View style={[s.step, s.stepActive]} />
-              <View style={s.step} />
+              <View
+                style={[
+                  s.step,
+                  s.stepDone,
+                  { backgroundColor: colors.orangeLight },
+                ]}
+              />
+              <View
+                style={[
+                  s.step,
+                  s.stepActive,
+                  { backgroundColor: colors.orange },
+                ]}
+              />
+              <View style={[s.step, { backgroundColor: colors.border }]} />
             </View>
 
             <Heading
               title={"Your\nprofile."}
-              sub="Almost done — add your details. Skip if you prefer."
+              sub="Almost done  ̶ add your details. Skip if you prefer."
             />
 
             {/* Avatar */}
@@ -105,16 +126,29 @@ export default function SetupScreen() {
                 {avatarUri ? (
                   <Image source={{ uri: avatarUri }} style={s.avatarImg} />
                 ) : (
-                  <View style={s.avatarEmpty}>
+                  <View
+                    style={[
+                      s.avatarEmpty,
+                      {
+                        backgroundColor: colors.glassInput,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  >
                     <Ionicons
                       name="person-outline"
                       size={28}
-                      color={Colors.textSecondary}
+                      color={colors.textSecondary}
                     />
                   </View>
                 )}
-                <View style={s.cameraBadge}>
-                  <Ionicons name="camera" size={11} color={Colors.white} />
+                <View
+                  style={[
+                    s.cameraBadge,
+                    { backgroundColor: colors.orange, borderColor: colors.bg },
+                  ]}
+                >
+                  <Ionicons name="camera" size={11} color={colors.white} />
                 </View>
               </TouchableOpacity>
               <View style={{ flex: 1 }}>
@@ -178,29 +212,77 @@ export default function SetupScreen() {
             </View>
 
             {/* Email chip */}
-            <View style={s.chip}>
+            <View
+              style={[
+                s.chip,
+                {
+                  backgroundColor: colors.glassInput,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
               <Ionicons
                 name="mail-outline"
                 size={12}
-                color={Colors.textSecondary}
+                color={colors.textSecondary}
               />
-              <Text style={s.chipText}>{user?.email}</Text>
+              <Text style={[s.chipText, { color: colors.textSecondary }]}>
+                {user?.email}
+              </Text>
             </View>
 
             <PrimaryButton
               label="Save & Continue"
               onPress={handleSubmit(onSubmit)}
               loading={saving}
+              style={{ backgroundColor: colors.orange }}
             />
             <GhostButton
               label="Skip for now"
               onPress={() => setupProfile({})}
-              style={{ marginTop: Spacing.sm }}
+              style={{ marginTop: Spacing.sm, borderColor: colors.orange }}
             />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <ToggleButton
+        theme={theme}
+        toggleTheme={toggleTheme}
+        colors={colors}
+        width={width}
+      />
     </SafeAreaView>
+  );
+}
+
+function ToggleButton({ theme, toggleTheme, colors, width }: any) {
+  const btnSize = width > 400 ? 44 : 36;
+  return (
+    <TouchableOpacity
+      style={{
+        position: "absolute",
+        top: 20,
+        right: 20,
+        width: btnSize,
+        height: btnSize,
+        borderRadius: btnSize / 2,
+        backgroundColor: colors.glass,
+        borderColor: colors.border,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 1,
+        zIndex: 1000,
+      }}
+      onPress={toggleTheme}
+      activeOpacity={0.7}
+    >
+      <Ionicons
+        name={theme === "dark" ? "sunny-outline" : "moon-outline"}
+        size={20}
+        color={colors.textPrimary}
+      />
+    </TouchableOpacity>
   );
 }
 

@@ -17,36 +17,46 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
-    ActivityIndicator,
-    StyleSheet,
-    Text,
-    TextInput,
-    TextInputProps,
-    TextStyle,
-    TouchableOpacity,
-    View,
-    ViewStyle,
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputProps,
+  TextStyle,
+  TouchableOpacity,
+  View,
+  ViewStyle,
 } from "react-native";
-import { Colors, Fonts, Radii, Shadow, Spacing } from "../constants/theme";
+import { Fonts, Radii, Shadow, Spacing } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
+
+function useColors() {
+  const { colors } = useTheme();
+  return colors;
+}
 
 // ── Field Label ──────────────────────────────────────────────────
 export function FieldLabel({ label }: { label: string }) {
-  return <Text style={s.label}>{label}</Text>;
+  const colors = useColors();
+  return (
+    <Text style={[s.label, { color: colors.textSecondary }]}>{label}</Text>
+  );
 }
 
 // ── Field Error ──────────────────────────────────────────────────
 // Only renders when message is a non-empty string.
 // Plugs directly into: <FieldError message={errors.email?.message} />
 export function FieldError({ message }: { message?: string }) {
+  const colors = useColors();
   if (!message) return null;
   return (
     <View style={s.errorRow}>
       <Ionicons
         name="alert-circle-outline"
         size={12}
-        color={Colors.textError}
+        color={colors.textError}
       />
-      <Text style={s.errorText}>{message}</Text>
+      <Text style={[s.errorText, { color: colors.textError }]}>{message}</Text>
     </View>
   );
 }
@@ -67,19 +77,22 @@ export function GlassInput({
   style,
   ...props
 }: GlassInputProps) {
+  const colors = useColors();
   const [focused, setFocused] = useState(false);
 
   const borderColor = error
-    ? Colors.borderError
+    ? colors.borderError
     : focused
-      ? Colors.borderOrange
-      : Colors.border;
+      ? colors.borderOrange
+      : colors.border;
 
   return (
-    <View style={[s.inputWrap, { borderColor }]}>
+    <View
+      style={[s.inputWrap, { borderColor, backgroundColor: colors.glassInput }]}
+    >
       <TextInput
-        style={[s.input, style as TextStyle]}
-        placeholderTextColor={Colors.textSecondary}
+        style={[s.input, { color: colors.textPrimary }, style as TextStyle]}
+        placeholderTextColor={colors.textSecondary}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         {...props}
@@ -95,6 +108,7 @@ interface PasswordInputProps extends Omit<TextInputProps, "secureTextEntry"> {
 }
 
 export function PasswordInput(props: PasswordInputProps) {
+  const colors = useColors();
   const [visible, setVisible] = useState(false);
   return (
     <GlassInput
@@ -108,7 +122,7 @@ export function PasswordInput(props: PasswordInputProps) {
           <Ionicons
             name={visible ? "eye-outline" : "eye-off-outline"}
             size={17}
-            color={Colors.textSecondary}
+            color={colors.textSecondary}
           />
         </TouchableOpacity>
       }
@@ -133,6 +147,7 @@ export function PrimaryButton({
   disabled,
   style,
 }: PrimaryButtonProps) {
+  const colors = useColors();
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -140,15 +155,16 @@ export function PrimaryButton({
       activeOpacity={0.7}
       style={[
         s.primaryBtn,
+        { backgroundColor: colors.orangePale, borderColor: colors.orange },
         (loading || disabled) && s.btnOff,
         style,
         Shadow.orange,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={Colors.orange} size="small" />
+        <ActivityIndicator color={colors.orange} size="small" />
       ) : (
-        <Text style={s.primaryText}>{label}</Text>
+        <Text style={[s.primaryText, { color: colors.orange }]}>{label}</Text>
       )}
     </TouchableOpacity>
   );
@@ -163,30 +179,45 @@ interface GhostButtonProps {
 }
 
 export function GhostButton({ label, onPress, style }: GhostButtonProps) {
+  const colors = useColors();
   return (
     <TouchableOpacity
       onPress={onPress}
       activeOpacity={0.7}
-      style={[s.ghostBtn, style]}
+      style={[
+        s.ghostBtn,
+        { backgroundColor: colors.glass, borderColor: colors.border },
+        style,
+      ]}
     >
-      <Text style={s.ghostText}>{label}</Text>
+      <Text style={[s.ghostText, { color: colors.textSecondary }]}>
+        {label}
+      </Text>
     </TouchableOpacity>
   );
 }
 
 // ── Heading ──────────────────────────────────────────────────────
 export function Heading({ title, sub }: { title: string; sub?: string }) {
+  const colors = useColors();
   return (
     <View style={s.heading}>
-      <Text style={s.headingTitle}>{title}</Text>
-      {sub ? <Text style={s.headingSub}>{sub}</Text> : null}
+      <Text style={[s.headingTitle, { color: colors.textPrimary }]}>
+        {title}
+      </Text>
+      {sub ? (
+        <Text style={[s.headingSub, { color: colors.textSecondary }]}>
+          {sub}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 // ── Orange Dot ───────────────────────────────────────────────────
 export function OrangeDot() {
-  return <View style={s.dot} />;
+  const colors = useColors();
+  return <View style={[s.dot, { backgroundColor: colors.orange }]} />;
 }
 
 // ── Styles ───────────────────────────────────────────────────────
@@ -196,7 +227,6 @@ const s = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 1.1,
     textTransform: "uppercase",
-    color: Colors.textSecondary,
     marginBottom: 7,
     fontFamily: Fonts.body,
   },
@@ -208,14 +238,12 @@ const s = StyleSheet.create({
   },
   errorText: {
     fontSize: 12,
-    color: Colors.textError,
     fontFamily: Fonts.body,
     flex: 1,
   },
   inputWrap: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.glassInput,
     borderWidth: 1,
     borderRadius: Radii.md,
     paddingHorizontal: Spacing.md,
@@ -223,7 +251,6 @@ const s = StyleSheet.create({
   },
   input: {
     flex: 1,
-    color: Colors.textPrimary,
     fontSize: 15,
     fontFamily: Fonts.body,
   },
@@ -232,15 +259,12 @@ const s = StyleSheet.create({
   primaryBtn: {
     height: 54,
     borderRadius: Radii.md,
-    backgroundColor: Colors.orangePale,
     borderWidth: 1,
-    borderColor: Colors.orange,
     alignItems: "center",
     justifyContent: "center",
   },
   btnOff: { opacity: 0.4 },
   primaryText: {
-    color: Colors.orange,
     fontSize: 14,
     fontWeight: "700",
     letterSpacing: 1.2,
@@ -251,14 +275,11 @@ const s = StyleSheet.create({
   ghostBtn: {
     height: 54,
     borderRadius: Radii.md,
-    backgroundColor: Colors.glass,
     borderWidth: 1,
-    borderColor: Colors.border,
     alignItems: "center",
     justifyContent: "center",
   },
   ghostText: {
-    color: Colors.textSecondary,
     fontSize: 14,
     fontWeight: "500",
     fontFamily: Fonts.body,
@@ -268,7 +289,6 @@ const s = StyleSheet.create({
   headingTitle: {
     fontSize: 36,
     fontWeight: "700",
-    color: Colors.textPrimary,
     fontFamily: Fonts.display,
     lineHeight: 42,
     letterSpacing: -0.5,
@@ -276,7 +296,6 @@ const s = StyleSheet.create({
   headingSub: {
     marginTop: 10,
     fontSize: 14,
-    color: Colors.textSecondary,
     fontFamily: Fonts.body,
     lineHeight: 22,
   },
@@ -285,7 +304,6 @@ const s = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: Colors.orange,
     marginBottom: Spacing.lg,
   },
 });

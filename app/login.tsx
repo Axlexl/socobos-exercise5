@@ -45,6 +45,7 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
+    Dimensions,
     KeyboardAvoidingView,
     Platform,
     ScrollView,
@@ -65,6 +66,7 @@ import {
 } from "../components/ui";
 import { Colors, Fonts, Radii, Shadow, Spacing } from "../constants/theme";
 import { useAuth } from "../hooks/useAuth";
+import { useTheme } from "../hooks/useTheme";
 
 // ── Form type ────────────────────────────────────────────────────
 // useForm<LoginForm> makes all field names type-safe
@@ -75,6 +77,7 @@ interface LoginForm {
 
 export default function LoginScreen() {
   const { login } = useAuth();
+  const { colors } = useTheme();
   const router = useRouter();
   const [apiError, setApiError] = useState("");
 
@@ -98,7 +101,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={s.safe}>
+    <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -219,14 +222,52 @@ export default function LoginScreen() {
           <Text style={s.hint}>You must register before you can sign in.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
+      <ToggleButton />
     </SafeAreaView>
+  );
+}
+
+function ToggleButton() {
+  const { theme, toggleTheme, colors } = useTheme();
+  const { width } = Dimensions.get("window");
+  const btnSize = width > 400 ? 44 : 36;
+  return (
+    <TouchableOpacity
+      style={[
+        s.toggleBtn,
+        {
+          width: btnSize,
+          height: btnSize,
+          borderRadius: btnSize / 2,
+          backgroundColor: colors.glass,
+          borderColor: colors.border,
+          position: "absolute",
+          top: 60,
+          right: 20,
+          zIndex: 1000,
+        },
+      ]}
+      onPress={toggleTheme}
+      activeOpacity={0.7}
+    >
+      <Ionicons
+        name={theme === "dark" ? "sunny-outline" : "moon-outline"}
+        size={20}
+        color={colors.textPrimary}
+      />
+    </TouchableOpacity>
   );
 }
 
 // ── Styles ───────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.bg },
+  safe: { flex: 1 },
 
+  toggleBtn: {
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+  },
   // Full-screen centered scroll
   scroll: {
     flexGrow: 1,

@@ -6,22 +6,24 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import {
-    Dimensions,
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Dimensions,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Colors, Fonts, Radii, Shadow, Spacing } from "../constants/theme";
 import { useAuth } from "../hooks/useAuth";
+import { useTheme } from "../hooks/useTheme";
 
 const { width } = Dimensions.get("window");
 
 export default function HomeScreen() {
   const { user, logout } = useAuth();
+  const { colors } = useTheme();
 
   const firstName = user?.firstName ?? "";
   const lastName = user?.lastName ?? "";
@@ -35,7 +37,7 @@ export default function HomeScreen() {
     : (user?.email?.[0] ?? "?").toUpperCase();
 
   return (
-    <SafeAreaView style={s.safe}>
+    <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]}>
       <ScrollView
         contentContainerStyle={s.scroll}
         showsVerticalScrollIndicator={false}
@@ -46,29 +48,50 @@ export default function HomeScreen() {
             {user?.avatar ? (
               <Image source={{ uri: user.avatar }} style={s.avatar} />
             ) : (
-              <View style={s.avatarFallback}>
-                <Text style={s.avatarInit}>{initials}</Text>
+              <View
+                style={[
+                  s.avatarFallback,
+                  {
+                    backgroundColor: colors.orangePale,
+                    borderColor: colors.borderOrange,
+                  },
+                ]}
+              >
+                <Text style={[s.avatarInit, { color: colors.orange }]}>
+                  {initials}
+                </Text>
               </View>
             )}
             <View>
-              <Text style={s.topLabel}>Signed in as</Text>
-              <Text style={s.topEmail} numberOfLines={1}>
+              <Text style={[s.topLabel, { color: colors.textSecondary }]}>
+                Signed in as
+              </Text>
+              <Text
+                style={[s.topEmail, { color: colors.textPrimary }]}
+                numberOfLines={1}
+              >
                 {user?.email}
               </Text>
             </View>
           </View>
 
-          <TouchableOpacity
-            onPress={logout}
-            style={s.logoutBtn}
-            activeOpacity={0.7}
-          >
-            <Ionicons
-              name="log-out-outline"
-              size={17}
-              color={Colors.textSecondary}
-            />
-          </TouchableOpacity>
+          <View style={s.topRight}>
+            <ToggleButton />
+            <TouchableOpacity
+              onPress={logout}
+              style={[
+                s.logoutBtn,
+                { backgroundColor: colors.glass, borderColor: colors.border },
+              ]}
+              activeOpacity={0.7}
+            >
+              <Ionicons
+                name="log-out-outline"
+                size={17}
+                color={colors.textSecondary}
+              />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* ── Hero ─────────────────────────────────────────── */}
@@ -76,23 +99,40 @@ export default function HomeScreen() {
           {/* Glow orb behind the card */}
           <View style={s.glowOrb} />
 
-          <View style={s.heroCard}>
+          <View
+            style={[
+              s.heroCard,
+              { backgroundColor: colors.glass, borderColor: colors.border },
+            ]}
+          >
             <View style={s.heroAccent} />
-            <Text style={s.heroLabel}>WELCOME ABOARD</Text>
-            <Text style={s.heroName}>
+            <Text style={[s.heroLabel, { color: colors.orange }]}>
+              WELCOME ABOARD
+            </Text>
+            <Text style={[s.heroName, { color: colors.textPrimary }]}>
               Hey,{"\n"}
               {shortName}.
             </Text>
-            <Text style={s.heroSub}>
-              Your account is active and you're all set.
+            <Text style={[s.heroSub, { color: colors.textSecondary }]}>
+              Your account is active and you&apos;re all set.
             </Text>
-            <View style={s.verifiedBadge}>
+            <View
+              style={[
+                s.verifiedBadge,
+                {
+                  backgroundColor: colors.orangePale,
+                  borderColor: colors.borderOrange,
+                },
+              ]}
+            >
               <Ionicons
                 name="shield-checkmark"
                 size={13}
-                color={Colors.orange}
+                color={colors.orange}
               />
-              <Text style={s.verifiedText}>Account verified</Text>
+              <Text style={[s.verifiedText, { color: colors.orange }]}>
+                Account verified
+              </Text>
             </View>
           </View>
         </View>
@@ -105,17 +145,31 @@ export default function HomeScreen() {
             { icon: "people-outline" as const, label: "Network", value: "0" },
           ].map((item) => (
             <View key={item.label} style={s.statCard}>
-              <View style={s.statIconWrap}>
-                <Ionicons name={item.icon} size={16} color={Colors.orange} />
+              <View
+                style={[
+                  s.statIconWrap,
+                  {
+                    backgroundColor: colors.orangePale,
+                    borderColor: colors.borderOrange,
+                  },
+                ]}
+              >
+                <Ionicons name={item.icon} size={16} color={colors.orange} />
               </View>
-              <Text style={s.statValue}>{item.value}</Text>
-              <Text style={s.statLabel}>{item.label}</Text>
+              <Text style={[s.statValue, { color: colors.textPrimary }]}>
+                {item.value}
+              </Text>
+              <Text style={[s.statLabel, { color: colors.textSecondary }]}>
+                {item.label}
+              </Text>
             </View>
           ))}
         </View>
 
         {/* ── Quick actions ─────────────────────────────────── */}
-        <Text style={s.sectionLabel}>QUICK ACTIONS</Text>
+        <Text style={[s.sectionLabel, { color: colors.textSecondary }]}>
+          QUICK ACTIONS
+        </Text>
         <View style={s.actionsGrid}>
           {[
             { icon: "person-outline" as const, label: "Edit Profile" },
@@ -128,23 +182,41 @@ export default function HomeScreen() {
               style={s.actionCard}
               activeOpacity={0.7}
             >
-              <View style={s.actionIcon}>
-                <Ionicons name={item.icon} size={20} color={Colors.orange} />
+              <View
+                style={[
+                  s.actionIcon,
+                  {
+                    backgroundColor: colors.orangePale,
+                    borderColor: colors.borderOrange,
+                  },
+                ]}
+              >
+                <Ionicons name={item.icon} size={20} color={colors.orange} />
               </View>
-              <Text style={s.actionLabel}>{item.label}</Text>
+              <Text style={[s.actionLabel, { color: colors.textPrimary }]}>
+                {item.label}
+              </Text>
             </TouchableOpacity>
           ))}
         </View>
 
         {/* ── Dev note ─────────────────────────────────────── */}
-        <View style={s.devNote}>
+        <View
+          style={[
+            s.devNote,
+            { backgroundColor: colors.glass, borderColor: colors.border },
+          ]}
+        >
           <Ionicons
             name="code-outline"
             size={13}
-            color={Colors.textSecondary}
+            color={colors.textSecondary}
           />
-          <Text style={s.devText}>
-            Replace fake API in <Text style={s.devCode}>hooks/useAuth.tsx</Text>{" "}
+          <Text style={[s.devText, { color: colors.textSecondary }]}>
+            Replace fake API in{" "}
+            <Text style={[s.devCode, { color: colors.orangeLight }]}>
+              hooks/useAuth.tsx
+            </Text>{" "}
             with Supabase, Firebase, or your backend.
           </Text>
         </View>
@@ -153,9 +225,47 @@ export default function HomeScreen() {
   );
 }
 
+function ToggleButton() {
+  const { theme, toggleTheme, colors } = useTheme();
+  const { width } = Dimensions.get("window");
+  const btnSize = width > 400 ? 44 : 36;
+  return (
+    <TouchableOpacity
+      style={[
+        s.toggleBtn,
+        {
+          width: btnSize,
+          height: btnSize,
+          borderRadius: btnSize / 2,
+          backgroundColor: colors.glass,
+          borderColor: colors.border,
+        },
+      ]}
+      onPress={toggleTheme}
+      activeOpacity={0.7}
+    >
+      <Ionicons
+        name={theme === "dark" ? "sunny-outline" : "moon-outline"}
+        size={20}
+        color={colors.textPrimary}
+      />
+    </TouchableOpacity>
+  );
+}
+
 // ── Styles ───────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.bg },
+  safe: { flex: 1 },
+  toggleBtn: {
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+  },
+  topRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
   scroll: {
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.sm,
@@ -186,9 +296,7 @@ const s = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: Colors.orangePale,
     borderWidth: 1,
-    borderColor: Colors.borderOrange,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -214,10 +322,8 @@ const s = StyleSheet.create({
   logoutBtn: {
     width: 36,
     height: 36,
-    backgroundColor: Colors.glass,
     borderRadius: Radii.sm,
     borderWidth: 1,
-    borderColor: Colors.border,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -232,16 +338,13 @@ const s = StyleSheet.create({
     width: 260,
     height: 260,
     borderRadius: 130,
-    backgroundColor: Colors.orangeGlow,
     top: -60,
     alignSelf: "center",
     opacity: 0.35,
   },
   heroCard: {
     width: "100%",
-    backgroundColor: Colors.glass,
     borderWidth: 1,
-    borderColor: Colors.border,
     borderRadius: Radii.xl,
     padding: Spacing.xl,
     overflow: "hidden",
