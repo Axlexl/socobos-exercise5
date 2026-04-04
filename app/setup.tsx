@@ -5,6 +5,7 @@
 
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
+import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
@@ -28,6 +29,7 @@ import {
   Heading,
   PrimaryButton,
 } from "../components/ui";
+import { auth } from "../constants/firebaseConfig";
 import { Colors, Fonts, Radii, Shadow, Spacing } from "../constants/theme";
 import { useAuth } from "../hooks/useAuth";
 import { useTheme } from "../hooks/useTheme";
@@ -43,6 +45,7 @@ export default function SetupScreen() {
   const [saving, setSaving] = useState(false);
   const { colors, theme, toggleTheme } = useTheme();
   const { width } = Dimensions.get("window");
+  const router = useRouter();
 
   const {
     control,
@@ -69,10 +72,20 @@ export default function SetupScreen() {
   };
 
   const onSubmit = async ({ firstName, lastName }: SetupForm) => {
+    if (!setupProfile) return;
     setSaving(true);
-    await new Promise<void>((r) => setTimeout(r, 600));
-    setupProfile({ firstName, lastName, avatar: avatarUri });
+    const { error } = await setupProfile(firstName, lastName, avatarUri);
+    if (!error) {
+      try {
+        await auth.currentUser?.reload();
+      } catch (e) {}
+    }
     setSaving(false);
+    if (error) {
+      Alert.alert("Error", error);
+    } else {
+      router.replace("/home");
+    }
   };
 
   return (
@@ -239,7 +252,26 @@ export default function SetupScreen() {
             />
             <GhostButton
               label="Skip for now"
-              onPress={() => setupProfile({})}
+              onPress={async () => {
+                if (!setupProfile) return;
+                setSaving(true);
+                const { error } = await setupProfile(
+                  "FirstName",
+                  "LastName",
+                  avatarUri,
+                );
+                if (!error) {
+                  try {
+                    await auth.currentUser?.reload();
+                  } catch (e) {}
+                }
+                setSaving(false);
+                if (error) {
+                  Alert.alert("Error", error);
+                } else {
+                  router.replace("/home");
+                }
+              }}
               style={{ marginTop: Spacing.sm, borderColor: colors.orange }}
             />
           </View>

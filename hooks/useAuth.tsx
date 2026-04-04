@@ -1,27 +1,31 @@
 // hooks/useAuth.tsx
 // ═══════════════════════════════════════════════════════════════
-// AUTH STORE
+// AUTH STORE WITH FIREBASE
 //
-// KEY FEATURE: Users CANNOT log in unless they have registered.
-// An in-memory `userRegistry` Map stores all registered accounts.
-//
-// login()    → checks if email exists in registry + password matches
-//              returns error: "No account found" if not registered
-//              returns error: "Incorrect password" if wrong password
-//
-// register() → adds email+password to registry, sets isNewUser=true
-//
-// Replace the in-memory Map with your real backend (Supabase, etc.)
-// when ready. The shape of the functions stays the same.
+// Uses Firebase Authentication for login, registration, and Google sign-in.
 // ═══════════════════════════════════════════════════════════════
 
+import * as Google from "expo-auth-session/providers/google";
+import {
+  createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithCredential,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+} from "firebase/auth";
 import React, {
-    createContext,
-    ReactNode,
-    useContext,
-    useRef,
-    useState,
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
 } from "react";
+import { auth, db } from "../constants/firebaseConfig";
+// @ts-ignore
+import { doc, setDoc } from "firebase/firestore";
 
 export interface UserProfile {
   email: string;
@@ -35,25 +39,54 @@ interface AuthContextValue {
   isNewUser: boolean;
   login: (email: string, password: string) => Promise<{ error?: string }>;
   register: (email: string, password: string) => Promise<{ error?: string }>;
-  setupProfile: (data: Partial<UserProfile>) => void;
+  loginWithGoogle: () => Promise<{ error?: string }>;
   logout: () => void;
+  setupProfile: (
+    firstName: string,
+    lastName: string,
+    avatarUri?: string,
+  ) => Promise<{ error?: string }>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-// ── In-memory user registry ──────────────────────────────────────
-// Map<email, hashedPassword>
-// In production: replace with Supabase/Firebase/your own API.
-// We use useRef so the registry persists across re-renders
-// but resets on app restart (as expected for in-memory storage).
-type Registry = Map<string, string>;
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isNewUser, setIsNewUser] = useState(false);
+  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
+    clientId: "your-google-client-id.apps.googleusercontent.com", // Replace with your Google Client ID
+  });
 
+  useEffect(() => {
+    if (response?.type === "success") {
+      const { id_token } = response.params;
+      const credential = GoogleAuthProvider.credential(id_token);
+      signInWithCredential(auth, credential).catch((error: any) => {
+        console.error("Google sign-in error:", error);
+      });
+    }
+  }, [response]);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser: any) => {
+      if (firebaseUser) {
+        const profile: UserProfile = {
+          email: firebaseUser.email!,
+          firstName: firebaseUser.displayName?.split(" ")[0],
+          lastName: firebaseUser.displayName?.split(" ")[1],
+          avatar: firebaseUser.photoURL || undefined,
+        };
+        setUser(profile);
+        setIsNewUser(!firebaseUser.displayName);
+      } else {
+        setUser(null);
+        setIsNewUser(false);
+      }
+    });
+    return unsubscribe;
+  }, []);
   // Persists across renders without causing re-renders itself
-  const registry = useRef<Registry>(new Map());
+  const registry = useRef(new Map());
 
   // Simulates API latency — remove when using a real backend
   const delay = () => new Promise<void>((r) => setTimeout(r, 800));
@@ -66,26 +99,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string,
     password: string,
   ): Promise<{ error?: string }> => {
-    await delay();
-
-    const normalised = email.toLowerCase().trim();
-
-    // ① No account found — must register first
-    if (!registry.current.has(normalised)) {
-      return {
-        error: "No account found with this email. Please register first.",
-      };
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      return {};
+    } catch (error: any) {
+      return { error: error.message };
     }
-
-    // ② Wrong password
-    if (registry.current.get(normalised) !== password) {
-      return { error: "Incorrect password. Please try again." };
-    }
-
-    // ③ Success
-    setUser({ email: normalised });
-    setIsNewUser(false);
-    return {};
   };
 
   // ── REGISTER ──────────────────────────────────────────────────
@@ -96,41 +115,97 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string,
     password: string,
   ): Promise<{ error?: string }> => {
-    await delay();
+    try {
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password,
+      );
+      const user = userCredential.user;
 
-    const normalised = email.toLowerCase().trim();
+      // Save user data to Firestore
+      await setDoc(doc(db, "users", user.uid), {
+        email: user.email,
+        createdAt: new Date().toISOString(),
+      });
 
-    // Already registered
-    if (registry.current.has(normalised)) {
-      return {
-        error: "This email is already registered. Please sign in instead.",
-      };
+      return {};
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        return { error: error.message };
+      }
+      return { error: "An unknown error occurred." };
     }
-
-    // Store credentials
-    registry.current.set(normalised, password);
-
-    setUser({ email: normalised });
-    setIsNewUser(true); // → triggers redirect to /setup
-    return {};
   };
 
-  // ── SETUP PROFILE ─────────────────────────────────────────────
-  const setupProfile = (data: Partial<UserProfile>) => {
-    setUser((prev) => ({ ...prev!, ...data }));
-    setIsNewUser(false); // → triggers redirect to /home
+  const loginWithGoogle = async (): Promise<{ error?: string }> => {
+    try {
+      await promptAsync();
+      return {};
+    } catch (error: any) {
+      return { error: error.message };
+    }
   };
-
   // ── LOGOUT ────────────────────────────────────────────────────
   const logout = () => {
-    setUser(null);
-    setIsNewUser(false);
-    // Note: registry persists — user can still log back in
+    signOut(auth);
+  };
+
+  // Add setupProfile function to update user profile
+  const setupProfile = async (
+    firstName: string,
+    lastName: string,
+    avatarUri?: string,
+  ): Promise<{ error?: string }> => {
+    try {
+      if (!auth.currentUser) {
+        throw new Error("No user is currently signed in.");
+      }
+
+      // Update Firebase Authentication profile
+      await updateProfile(auth.currentUser, {
+        displayName: `${firstName} ${lastName}`,
+        photoURL: avatarUri,
+      });
+
+      // Update Firestore user document
+      await setDoc(
+        doc(db, "users", auth.currentUser.uid),
+        {
+          firstName,
+          lastName,
+          avatar: avatarUri,
+        },
+        { merge: true },
+      );
+
+      // Mark user as no longer new so NavigationGuard allows /home
+      setIsNewUser(false);
+      // Update local user state immediately
+      setUser((prev) => ({
+        ...(prev || {}),
+        email: auth.currentUser!.email!,
+        firstName,
+        lastName,
+        avatar: avatarUri,
+      }));
+      return {};
+    } catch (error: any) {
+      return { error: error.message };
+    }
   };
 
   return (
     <AuthContext.Provider
-      value={{ user, isNewUser, login, register, setupProfile, logout }}
+      value={{
+        user,
+        isNewUser,
+        login,
+        register,
+        loginWithGoogle,
+        logout,
+        setupProfile,
+      }}
     >
       {children}
     </AuthContext.Provider>

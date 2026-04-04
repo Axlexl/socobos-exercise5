@@ -76,7 +76,7 @@ interface LoginForm {
 }
 
 export default function LoginScreen() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const { colors } = useTheme();
   const router = useRouter();
   const [apiError, setApiError] = useState("");
@@ -97,6 +97,12 @@ export default function LoginScreen() {
   const onSubmit = async ({ email, password }: LoginForm) => {
     setApiError("");
     const { error } = await login(email, password);
+    if (error) setApiError(error);
+  };
+
+  const onGoogleSignIn = async () => {
+    setApiError("");
+    const { error } = await loginWithGoogle();
     if (error) setApiError(error);
   };
 
@@ -201,6 +207,22 @@ export default function LoginScreen() {
               style={s.btn}
             />
 
+            {/* Google Sign In */}
+            <TouchableOpacity
+              style={[s.googleBtn, { borderColor: colors.border }]}
+              onPress={onGoogleSignIn}
+              activeOpacity={0.7}
+            >
+              <Ionicons
+                name="logo-google"
+                size={20}
+                color={colors.textPrimary}
+              />
+              <Text style={[s.googleText, { color: colors.textPrimary }]}>
+                Sign in with Google
+              </Text>
+            </TouchableOpacity>
+
             {/* Divider */}
             <View style={s.divRow}>
               <View style={s.divLine} />
@@ -267,6 +289,23 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
+  },
+
+  googleBtn: {
+    height: 54,
+    borderRadius: Radii.md,
+    backgroundColor: Colors.glass,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: Spacing.md,
+    flexDirection: "row",
+    gap: Spacing.sm,
+  },
+  googleText: {
+    fontSize: 14,
+    fontWeight: "500",
+    fontFamily: Fonts.body,
   },
   // Full-screen centered scroll
   scroll: {

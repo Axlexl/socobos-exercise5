@@ -28,22 +28,22 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  FieldError,
-  FieldLabel,
-  GlassInput,
-  Heading,
-  PasswordInput,
-  PrimaryButton,
+    FieldError,
+    FieldLabel,
+    GlassInput,
+    Heading,
+    PasswordInput,
+    PrimaryButton,
 } from "../components/ui";
 
 import { Dimensions } from "react-native";
@@ -77,7 +77,7 @@ interface RegisterForm {
 }
 
 export default function RegisterScreen() {
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const router = useRouter();
   const [apiError, setApiError] = useState("");
   const { colors, theme, toggleTheme } = useTheme();
@@ -101,7 +101,20 @@ export default function RegisterScreen() {
   const onSubmit = async ({ email, password }: RegisterForm) => {
     setApiError("");
     const { error } = await register(email, password);
-    if (error) setApiError(error);
+    if (error) {
+      setApiError(error);
+    } else {
+      router.push("/login"); // Redirect to login after successful registration
+    }
+  };
+
+  const onGoogleSignIn = async () => {
+    const { error } = await loginWithGoogle();
+    if (error) {
+      setApiError(error);
+    } else {
+      router.push("/home"); // Redirect to home after successful Google sign-in
+    }
   };
 
   return (
@@ -179,13 +192,10 @@ export default function RegisterScreen() {
                     value: 8,
                     message: "Password must be at least 8 characters.",
                   },
-                  // Custom validate rule: must contain a digit
-                  validate: (v) =>
-                    /[0-9]/.test(v) || "Include at least one number.",
                 }}
                 render={({ field: { onChange, onBlur, value } }) => (
                   <PasswordInput
-                    placeholder="Min 8 chars, include a number"
+                    placeholder="Min 8 characters (any)"
                     autoComplete="new-password"
                     onChangeText={onChange}
                     onBlur={onBlur}
@@ -273,6 +283,22 @@ export default function RegisterScreen() {
               loading={isSubmitting}
               style={{ backgroundColor: colors.orange }}
             />
+
+            {/* Google Sign Up */}
+            <TouchableOpacity
+              style={[s.googleBtn, { borderColor: colors.border }]}
+              onPress={onGoogleSignIn}
+              activeOpacity={0.7}
+            >
+              <Ionicons
+                name="logo-google"
+                size={20}
+                color={colors.textPrimary}
+              />
+              <Text style={[s.googleText, { color: colors.textPrimary }]}>
+                Sign up with Google
+              </Text>
+            </TouchableOpacity>
 
             <View style={s.footer}>
               <Text style={[s.footerText, { color: colors.textSecondary }]}>
@@ -417,6 +443,23 @@ const s = StyleSheet.create({
     color: Colors.orange,
     fontSize: 14,
     fontWeight: "700",
+    fontFamily: Fonts.body,
+  },
+
+  googleBtn: {
+    height: 54,
+    borderRadius: Radii.md,
+    backgroundColor: Colors.glass,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: Spacing.md,
+    flexDirection: "row",
+    gap: Spacing.sm,
+  },
+  googleText: {
+    fontSize: 14,
+    fontWeight: "500",
     fontFamily: Fonts.body,
   },
 });

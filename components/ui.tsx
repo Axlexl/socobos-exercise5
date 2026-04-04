@@ -17,15 +17,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TextInput,
-  TextInputProps,
-  TextStyle,
-  TouchableOpacity,
-  View,
-  ViewStyle,
+    ActivityIndicator,
+    StyleSheet,
+    Text,
+    TextInput,
+    TextInputProps,
+    TextStyle,
+    TouchableOpacity,
+    View,
+    ViewStyle,
 } from "react-native";
 import { Fonts, Radii, Shadow, Spacing } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";
@@ -152,19 +152,19 @@ export function PrimaryButton({
     <TouchableOpacity
       onPress={onPress}
       disabled={loading || disabled}
-      activeOpacity={0.7}
+      activeOpacity={0.85}
       style={[
         s.primaryBtn,
-        { backgroundColor: colors.orangePale, borderColor: colors.orange },
+        { backgroundColor: colors.orange, borderColor: colors.orange },
         (loading || disabled) && s.btnOff,
         style,
         Shadow.orange,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={colors.orange} size="small" />
+        <ActivityIndicator color={colors.bg} size="small" />
       ) : (
-        <Text style={[s.primaryText, { color: colors.orange }]}>{label}</Text>
+        <Text style={[s.primaryText, { color: colors.bg }]}>{label}</Text>
       )}
     </TouchableOpacity>
   );
