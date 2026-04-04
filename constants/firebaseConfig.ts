@@ -1,12 +1,9 @@
 // constants/firebaseConfig.ts
 // @ts-ignore
 import { initializeApp } from "firebase/app";
-// @ts-ignore
-import { getAuth } from "firebase/auth";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 // @ts-ignore
 import { getFirestore } from "firebase/firestore";
-
 
 // Your web app's Firebase configuration
 const firebaseConfig = {

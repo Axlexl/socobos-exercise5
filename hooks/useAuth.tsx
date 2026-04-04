@@ -7,21 +7,21 @@
 
 import * as Google from "expo-auth-session/providers/google";
 import {
-  createUserWithEmailAndPassword,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithCredential,
-  signInWithEmailAndPassword,
-  signOut,
-  updateProfile,
+    createUserWithEmailAndPassword,
+    GoogleAuthProvider,
+    onAuthStateChanged,
+    signInWithCredential,
+    signInWithEmailAndPassword,
+    signOut,
+    updateProfile,
 } from "firebase/auth";
 import React, {
-  createContext,
-  ReactNode,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
+    createContext,
+    ReactNode,
+    useContext,
+    useEffect,
+    useRef,
+    useState,
 } from "react";
 import { auth, db } from "../constants/firebaseConfig";
 // @ts-ignore
@@ -162,33 +162,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error("No user is currently signed in.");
       }
 
-      // Update Firebase Authentication profile
+      // Update Firebase Authentication profile first.
       await updateProfile(auth.currentUser, {
         displayName: `${firstName} ${lastName}`,
-        photoURL: avatarUri,
+        photoURL: avatarUri || null,
       });
 
-      // Update Firestore user document
-      await setDoc(
-        doc(db, "users", auth.currentUser.uid),
-        {
-          firstName,
-          lastName,
-          avatar: avatarUri,
-        },
-        { merge: true },
-      );
-
-      // Mark user as no longer new so NavigationGuard allows /home
+      // Mark user as no longer new early so the route guard can settle.
       setIsNewUser(false);
-      // Update local user state immediately
-      setUser((prev) => ({
-        ...(prev || {}),
-        email: auth.currentUser!.email!,
+
+      // Reload the current user so auth state reflects the updated profile.
+      await auth.currentUser.reload();
+
+      // Update Firestore user document with only valid values.
+      const userDocData: Record<string, unknown> = {
+        firstName,
+        lastName,
+      };
+      if (avatarUri) {
+        userDocData.avatar = avatarUri;
+      }
+      await setDoc(doc(db, "users", auth.currentUser.uid), userDocData, {
+        merge: true,
+      });
+
+      // Update local user state immediately.
+      setUser({
+        email: auth.currentUser.email || "",
         firstName,
         lastName,
         avatar: avatarUri,
-      }));
+      });
+
       return {};
     } catch (error: any) {
       return { error: error.message };

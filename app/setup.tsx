@@ -29,7 +29,6 @@ import {
   Heading,
   PrimaryButton,
 } from "../components/ui";
-import { auth } from "../constants/firebaseConfig";
 import { Colors, Fonts, Radii, Shadow, Spacing } from "../constants/theme";
 import { useAuth } from "../hooks/useAuth";
 import { useTheme } from "../hooks/useTheme";
@@ -43,6 +42,7 @@ export default function SetupScreen() {
   const { user, setupProfile } = useAuth();
   const [avatarUri, setAvatarUri] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
   const { colors, theme, toggleTheme } = useTheme();
   const { width } = Dimensions.get("window");
   const router = useRouter();
@@ -73,18 +73,19 @@ export default function SetupScreen() {
 
   const onSubmit = async ({ firstName, lastName }: SetupForm) => {
     if (!setupProfile) return;
+    setApiError(null);
     setSaving(true);
-    const { error } = await setupProfile(firstName, lastName, avatarUri);
-    if (!error) {
-      try {
-        await auth.currentUser?.reload();
-      } catch (e) {}
-    }
-    setSaving(false);
-    if (error) {
-      Alert.alert("Error", error);
-    } else {
-      router.replace("/home");
+    try {
+      const { error } = await setupProfile(firstName, lastName, avatarUri);
+      if (error) {
+        setApiError(error);
+        return;
+      }
+      router.push("/home");
+    } catch (error: any) {
+      setApiError(error?.message || "Something went wrong.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -96,7 +97,7 @@ export default function SetupScreen() {
       >
         <ScrollView
           contentContainerStyle={s.scroll}
-          keyboardShouldPersistTaps="handled"
+          keyboardShouldPersistTaps="always"
           showsVerticalScrollIndicator={false}
         >
           <View
@@ -244,6 +245,19 @@ export default function SetupScreen() {
               </Text>
             </View>
 
+            {apiError ? (
+              <View style={s.apiErrorBox}>
+                <Ionicons
+                  name="warning-outline"
+                  size={15}
+                  color={colors.textError}
+                />
+                <Text style={[s.apiErrorText, { color: colors.textError }]}>
+                  {apiError}
+                </Text>
+              </View>
+            ) : null}
+
             <PrimaryButton
               label="Save & Continue"
               onPress={handleSubmit(onSubmit)}
@@ -254,22 +268,23 @@ export default function SetupScreen() {
               label="Skip for now"
               onPress={async () => {
                 if (!setupProfile) return;
+                setApiError(null);
                 setSaving(true);
-                const { error } = await setupProfile(
-                  "FirstName",
-                  "LastName",
-                  avatarUri,
-                );
-                if (!error) {
-                  try {
-                    await auth.currentUser?.reload();
-                  } catch (e) {}
-                }
-                setSaving(false);
-                if (error) {
-                  Alert.alert("Error", error);
-                } else {
-                  router.replace("/home");
+                try {
+                  const { error } = await setupProfile(
+                    "FirstName",
+                    "LastName",
+                    avatarUri,
+                  );
+                  if (error) {
+                    setApiError(error);
+                    return;
+                  }
+                  router.push("/home");
+                } catch (error: any) {
+                  setApiError(error?.message || "Something went wrong.");
+                } finally {
+                  setSaving(false);
                 }
               }}
               style={{ marginTop: Spacing.sm, borderColor: colors.orange }}
@@ -410,6 +425,22 @@ const s = StyleSheet.create({
   chipText: {
     color: Colors.textSecondary,
     fontSize: 12,
+    fontFamily: Fonts.body,
+  },
+  apiErrorBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderColor: Colors.borderError,
+    backgroundColor: Colors.glassInput,
+    padding: Spacing.md,
+    borderRadius: Radii.md,
+    marginBottom: Spacing.lg,
+  },
+  apiErrorText: {
+    flex: 1,
+    fontSize: 13,
     fontFamily: Fonts.body,
   },
 });
